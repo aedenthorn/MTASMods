@@ -9,7 +9,7 @@ using System.Reflection;
 
 namespace UnlimitedOrders
 {
-    [BepInPlugin("aedenthorn.UnlimitedOrders", "Unlimited Orders", "0.2.0")]
+    [BepInPlugin("aedenthorn.UnlimitedOrders", "Unlimited Orders", "0.2.1")]
     public partial class BepInExPlugin : BaseUnityPlugin
     {
         private static BepInExPlugin context;
@@ -26,7 +26,7 @@ namespace UnlimitedOrders
             if (isDebug.Value)
                 context.Logger.Log(logLevel, str);
         }
-        private void Awake()
+        public void Awake()
         {
 
             context = this;
@@ -50,8 +50,16 @@ namespace UnlimitedOrders
                 if (!modEnabled.Value || !customOrderAmounts.Value)
                     return;
                 __instance.Config.OrderMaxSlot = maxSlots.Value;
-                __instance.Config.OrderPanelSlot = orderPanelSlots.Value.Split(',').Select(s => int.Parse(s)).ToArray();
-                __instance.Config.OrderTypeGenRate = orderTypeGenRate.Value.Split(',').Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                var slots = orderPanelSlots.Value.Split(',').Select(s => int.Parse(s)).ToArray();
+                for (int i = 0; i < slots.Length && i < __instance.Config.OrderPanelSlot.Length; i++)
+                {
+                    __instance.Config.OrderPanelSlot[i] = slots[i];
+                }
+                var slots2 = orderTypeGenRate.Value.Split(',').Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                for (int i = 0; i < slots2.Length && i < __instance.Config.OrderTypeGenRate.Length; i++)
+                {
+                    __instance.Config.OrderTypeGenRate[i] = slots2[i];
+                }
             }
         }
 

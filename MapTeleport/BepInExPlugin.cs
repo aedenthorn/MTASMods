@@ -12,15 +12,15 @@ using UnityEngine;
 
 namespace MapTeleport
 {
-    [BepInPlugin("aedenthorn.MapTeleport", "Map Teleport", "0.3.0")]
+    [BepInPlugin("aedenthorn.MapTeleport", "Map Teleport", "0.3.1")]
     public partial class BepInExPlugin : BaseUnityPlugin
     {
         private static BepInExPlugin context;
 
         public static ConfigEntry<bool> modEnabled;
         public static ConfigEntry<bool> isDebug;
-        public static ConfigEntry<string> modKey;
-        public static ConfigEntry<string> teleportKey;
+        public static ConfigEntry<KeyCode> modKey;
+        public static ConfigEntry<KeyCode> teleportKey;
 
 
         public static void Dbgl(string str = "", LogLevel logLevel = LogLevel.Debug)
@@ -28,14 +28,14 @@ namespace MapTeleport
             if (isDebug.Value)
                 context.Logger.Log(logLevel, str);
         }
-        private void Awake()
+        public void Awake()
         {
 
             context = this;
-            modEnabled = Config.Bind<bool>("General", "Enabled", true, "Enable this mod");
-            isDebug = Config.Bind<bool>("General", "IsDebug", true, "Enable debug logs");
-            modKey = Config.Bind<string>("Options", "ModKey", "left shift", "Modifier key to hold for teleporting");
-            teleportKey = Config.Bind<string>("Options", "TeleportKey", "mouse 0", "Key to press for teleporting");
+            modEnabled = Config.Bind<bool>("General", "Enabled", true, "Enable this mod.");
+            isDebug = Config.Bind<bool>("General", "IsDebug", true, "Enable debug logs.");
+            modKey = Config.Bind<KeyCode>("Options", "HoldKey", KeyCode.LeftShift, "Modifier key to hold for teleporting.");
+            teleportKey = Config.Bind<KeyCode>("Options", "PressKey", KeyCode.Mouse0, "Key to press for teleporting.");
 
             Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), null);
 
@@ -47,7 +47,7 @@ namespace MapTeleport
         {
             public static void Postfix(MapPartUI __instance, MapViewer ___mapViewer)
             {
-                if (!modEnabled.Value || !AedenthornUtils.CheckKeyDown(teleportKey.Value) || !AedenthornUtils.CheckKeyHeld(modKey.Value, false))
+                if (!modEnabled.Value || !Input.GetKeyDown(teleportKey.Value) || (modKey.Value != KeyCode.None && !Input.GetKey(modKey.Value)))
                     return;
                 AdditiveScene scene = ___mapViewer.GetShownScene();
                 Dbgl($"Clicked in scene {scene}");
@@ -87,5 +87,6 @@ namespace MapTeleport
                 return player.actor.GameRot.eulerAngles;
             }
         }
+
     }
 }

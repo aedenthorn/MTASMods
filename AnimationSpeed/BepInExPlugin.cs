@@ -76,12 +76,13 @@ namespace AnimationSpeed
                 }
                 if (__instance.actor is null)
                     return;
-                var viewData = (ViewData)AccessTools.PropertyGetter(typeof(Actor), "viewData").Invoke(__instance.actor, null);
+                var viewData = (ViewData)AccessTools.Property(typeof(Actor), "viewData").GetValue(__instance.actor);
                 if (viewData?.animator is null)
                     return;
                 var infos = viewData.animator.GetCurrentAnimatorClipInfo(0);
                 if (infos is null)
                     return;
+                bool write = false;
                 foreach(var info in infos)
                 {
                     var name = info.clip?.name;
@@ -92,15 +93,18 @@ namespace AnimationSpeed
                     {
                         Dbgl($"playing new anim {name}");
                         speedDict[name] = -1;
-                        File.WriteAllText(filePath, JToken.FromObject(speedDict).ToString());
+                        write = true;
                         continue;
                     }
                     if (speed < 0)
                         continue;
                     //Dbgl($"setting speed to {speed} for anim {name}");
                     viewData.animator.speed = speed;
+                    if (write)
+                    {
+                        File.WriteAllText(filePath, JToken.FromObject(speedDict).ToString());
+                    }
                     return;
-
                 }
                 viewData.animator.speed = 1;
             }

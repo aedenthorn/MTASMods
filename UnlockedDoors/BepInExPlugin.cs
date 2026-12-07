@@ -3,23 +3,17 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using Pathea;
-using Pathea.ActionNs;
-using Pathea.ActorNs;
 using Pathea.FrameworkNs;
+using Pathea.InfoTip;
 using Pathea.ScenarioNs;
 using Pathea.SceneInfoNs;
 using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
-using UnityEngine;
 
 namespace UnlockedDoors
 {
-    [BepInPlugin("aedenthorn.UnlockedDoors", "Unlocked Doors", "0.1.0")]
+    [BepInPlugin("aedenthorn.UnlockedDoors", "Unlocked Doors", "0.2.0")]
     public partial class BepInExPlugin : BaseUnityPlugin
     {
         private static BepInExPlugin context;
@@ -36,7 +30,7 @@ namespace UnlockedDoors
             if (isDebug.Value)
                 context.Logger.Log(logLevel, str);
         }
-        private void Awake()
+        public void Awake()
         {
 
             context = this;
@@ -57,7 +51,8 @@ namespace UnlockedDoors
             {
                 if (!modEnabled.Value || actionInfo.ActionName != "ChangeScene" || !unlockScheduleDoors.Value)
                     return true;
-                SceneExtranceInst infoByName = Module<SceneInfoMgr>.Self.GetInfoByName<SceneExtranceInst>((string)AccessTools.PropertyGetter(typeof(Portal), "curExtranceName").Invoke(__instance, null));
+                Dbgl("Unlocking door " + __instance.name);
+                SceneExtranceInst infoByName = Module<SceneInfoMgr>.Self.GetInfoByName<SceneExtranceInst>((string)AccessTools.Property(typeof(Portal), "curExtranceName").GetValue(__instance));
                 AdditiveScene scene = infoByName.exitArea.scene;
                 Singleton<CoroutineMgr>.Instance.StartCoroutine((IEnumerator)AccessTools.Method(typeof(Portal), "GoToScenario").Invoke(__instance, new object[] { scene, infoByName }));
                 return false;
@@ -70,6 +65,45 @@ namespace UnlockedDoors
             {
                 if (!modEnabled.Value || !unlockPrivateDoors.Value)
                     return true;
+                Dbgl("Checking social level for door " + __instance.name);
+                __result = true;
+                return false;
+            }
+        }
+        [HarmonyPatch(typeof(AutoDoorCondition_Favor), "IsOk")]
+        static class AutoDoorCondition_Favor_IsOk_Patch
+        {
+            public static bool Prefix(AutoDoorCondition_Favor __instance, ref bool __result)
+            {
+                if (!modEnabled.Value || !unlockPrivateDoors.Value)
+                    return true;
+                Dbgl("Checking social level for favor condition");
+                __result = true;
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(AutoDoorCondition_DateTime), "IsOk")]
+        static class AutoDoorCondition_DateTime_IsOk_Patch
+        {
+            public static bool Prefix(AutoDoorCondition_DateTime __instance, ref bool __result)
+            {
+                if (!modEnabled.Value || !unlockScheduleDoors.Value)
+                    return true;
+                Dbgl("Checking social level for date/time condition");
+                __result = true;
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(AutoDoorCondition_DayTime), "IsOk")]
+        static class AutoDoorCondition_DayTime_IsOk_Patch
+        {
+            public static bool Prefix(AutoDoorCondition_DayTime __instance, ref bool __result)
+            {
+                if (!modEnabled.Value || !unlockScheduleDoors.Value)
+                    return true;
+                Dbgl("Checking social level for day/time condition");
                 __result = true;
                 return false;
             }
